@@ -1,44 +1,54 @@
-# Lantern Deep
+# Tidebell — ring the way out
 
 [![make.fun · best-maze-game-20261212-1200](https://make.fun/badge/best-maze-game-20261212-1200.svg)](https://make.fun/bounty/best-maze-game-20261212-1200?utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200)
-[![rank](https://make.fun/badge/best-maze-game-20261212-1200/xnightgarap-95jp/best-maze-game-20261212-1200/rank.svg)](https://make.fun/bounty/best-maze-game-20261212-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200)
-[![reward](https://make.fun/badge/best-maze-game-20261212-1200/xnightgarap-95jp/best-maze-game-20261212-1200/reward.svg)](https://make.fun/bounty/best-maze-game-20261212-1200?utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200)
+[![make.fun rank](https://make.fun/badge/best-maze-game-20261212-1200/xnightgarap-95jp/best-maze-game-20261212-1200/rank.svg)](https://make.fun/bounty/best-maze-game-20261212-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200)
+[![make.fun reward](https://make.fun/badge/best-maze-game-20261212-1200/xnightgarap-95jp/best-maze-game-20261212-1200/reward.svg)](https://make.fun/bounty/best-maze-game-20261212-1200?utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200)
 
-Bounty: https://make.fun/bounty/best-maze-game-20261212-1200
+A complete, original maze game that plays offline in a desktop browser.
+You are the fox keeper of six flooded bell-mazes. The way out is a glowing
+bell gate — but barred gates block the true path, their brass keys hide in
+dead ends, and the Tide Wraith hunts you by the shortest route.
 
-Five stone mazes, one lantern, and oil that drains as you walk. Find the
-brass key, open the locked gate, and reach the glowing green EXIT. The
-map on the right fills in cell by cell as you explore; dead ends hide
-gems worth the detour — and sentry eyes that cost +8 seconds and spilled
-oil. Every run is timed and step-counted, and the score rewards a fast,
-lean route with gems and leftover oil on top.
+![Tidebell mid-run: gate open, wraith behind, compass pointing at the bell](screenshots/1-cover.jpg)
 
-## Play
+## How to play
 
-Open `game/index.html` in a desktop browser, or serve it:
+- **WASD / arrows** — walk (hold to keep moving; movement answers at once)
+- **Click a mapped corridor** — pathfind there; any key takes back control
+- **SHIFT** — dash (stamina refills; outrun the wraith)
+- **SPACE / B** — bomb the amber cracked wall you are facing into a shortcut
+- **R** — restart the level · **ENTER** — start / next level
+
+## The systems (every one changes your route)
+
+- **Keys & barred gates** — doors sit on the solution path; keys sit in dead
+  ends off it, so you must detour before the exit opens.
+- **Bombs & cracked walls** — blast a shortcut the maze never planned.
+- **Portal pair** — cyan ⇄ magenta teleport across the board (level 2+).
+- **The Tide Wraith** — a pursuer that pathfinds to you; a catch costs a
+  heart and +10 seconds. Three catches end the run.
+- **Spikes** — wrong turns cost +5 seconds, shown the moment you step on them.
+- **Map that fills** — explored corridors light up on the minimap, your gold
+  trail marks where you have been, and the compass always points at the exit.
+- **Timed & counted** — time (with penalties), steps, stars, hearts, map %,
+  par bonus and a live score on every screen.
+
+Six seeded procedural levels — Dawn Garden, Sunspire Court, Ember Foundry,
+Tide Vault, Frost Observatory, Bellheart Deep — each bigger, with more keys,
+a faster wraith and more cracked shortcuts: harder for a reason, not just
+longer. Same seed, same maze, every run.
+
+## Run it
 
 ```sh
-node serve.ts        # http://localhost:8080
+node serve.ts          # serves game/ on http://localhost:8080
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts   # dossier hand-in
 ```
 
-- **WASD / arrow keys** — walk (hold to keep moving)
-- **Click a mapped corridor** — pathfind there
-- **Enter** — start / next level · **R** restart · **N** next level · **M** new maze
+No build step, no network requests, no dependencies: `game/index.html` plus
+plain ES modules under `game/src/` (one job each: `config`, `random`,
+`maze`, `state`, `render`, `input`, `audio`, `shots`, `main`), sounds
+synthesised with WebAudio. Screenshots are real renders staged with
+`?shot=cover|bomb|frost|complete&seed=20261212`.
 
-Levels grow from 15×11 to 31×19 with tighter oil and more sentries.
-Mazes are seeded, so a seed always builds the same maze
-(`game/index.html?seed=42`). Screenshot states: `?shot=1..4&seed=20261212`.
-
-## Structure
-
-- `game/src/maze-gen.js` — seeded generation (backtracker + braiding), BFS
-- `game/src/levels.js` — the five descents and scoring
-- `game/src/state.js` — run rules: gate, key, oil, sentries, pickups
-- `game/src/render.js` — lantern-lit stone, HUD, overlays
-- `game/src/minimap.js` — the map that fills as you go
-- `game/src/input.js` — keyboard + click pathfinding
-- `game/src/audio.js` — WebAudio oscillator sounds, no audio files
-- `game/src/shots.js` — deterministic screenshot states, played for real
-- `main.ts` — hand-in: copies `game/` + `screenshots/`, writes `dossier.json`
-
-No libraries, no network requests, no build step. MIT licensed.
+MIT licensed — see `LICENSE`.
