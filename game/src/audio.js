@@ -1,44 +1,34 @@
-'use strict';
-/* Every sound is a WebAudio oscillator shaped by an envelope — no
-   audio files, no network. Created lazily on the first key/click so
-   the browser autoplay policy is never tripped. */
-window.LD = window.LD || {};
-
-LD.audio = (function () {
-  let ctx = null;
-  function ensure() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
-    }
-    if (ctx.state === 'suspended') ctx.resume();
-    return ctx;
+// Tiny WebAudio synth: no files, no network. Starts on first input.
+let ctx = null;
+export function unlockAudio() {
+  if (!ctx) {
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { ctx = null; }
   }
-  function tone(freq, dur, type, gain, slideTo, delay) {
-    const ac = ensure();
-    if (!ac) return;
-    const t0 = ac.currentTime + (delay || 0);
-    const osc = ac.createOscillator();
-    const amp = ac.createGain();
-    osc.type = type || 'sine';
-    osc.frequency.setValueAtTime(freq, t0);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-    amp.gain.setValueAtTime(gain || 0.08, t0);
-    amp.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(amp).connect(ac.destination);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.02);
-  }
-  return {
-    unlock: ensure,
-    step:  function () { tone(180 + Math.random() * 40, 0.07, 'triangle', 0.025, 120); },
-    bump:  function () { tone(90, 0.12, 'square', 0.05, 60); },
-    gem:   function () { tone(880, 0.14, 'sine', 0.07); tone(1318, 0.2, 'sine', 0.06, null, 0.07); },
-    key:   function () { tone(659, 0.12, 'triangle', 0.08); tone(988, 0.22, 'triangle', 0.08, null, 0.1); },
-    gate:  function () { tone(140, 0.5, 'sawtooth', 0.045, 70); tone(523, 0.3, 'sine', 0.05, null, 0.35); },
-    oil:   function () { tone(392, 0.16, 'sine', 0.07, 587); },
-    sting: function () { tone(220, 0.35, 'sawtooth', 0.07, 110); tone(233, 0.35, 'sawtooth', 0.05, 117, 0.02); },
-    finish:function () { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.34, 'triangle', 0.08, null, i * 0.11)); },
-  };
-})();
+  if (ctx && ctx.state === 'suspended') ctx.resume();
+}
+function tone(freq, dur, type = 'sine', gain = 0.12, slideTo = null, delay = 0) {
+  if (!ctx) return;
+  const t0 = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(gain, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g).connect(ctx.destination);
+  osc.start(t0); osc.stop(t0 + dur + 0.02);
+}
+export const sfx = {
+  step: () => tone(220, 0.05, 'triangle', 0.03),
+  bump: () => tone(90, 0.09, 'square', 0.05),
+  gem: () => { tone(880, 0.12, 'sine', 0.1); tone(1320, 0.16, 'sine', 0.08, null, 0.06); },
+  key: () => { tone(660, 0.1, 'triangle', 0.12); tone(990, 0.18, 'triangle', 0.12, null, 0.08); },
+  door: () => tone(180, 0.35, 'sawtooth', 0.06, 70),
+  bomb: () => tone(140, 0.4, 'sawtooth', 0.16, 40),
+  portal: () => tone(400, 0.3, 'sine', 0.12, 1200),
+  hurt: () => tone(320, 0.25, 'square', 0.1, 110),
+  dash: () => tone(500, 0.14, 'triangle', 0.06, 900),
+  bell: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.5, 'sine', 0.12, null, i * 0.13)); },
+  lose: () => { [392, 330, 262].forEach((f, i) => tone(f, 0.4, 'triangle', 0.11, null, i * 0.16)); },
+};

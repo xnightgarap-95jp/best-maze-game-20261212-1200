@@ -1,54 +1,46 @@
-'use strict';
-/* Keyboard walks cell to cell (held keys keep queueing, so movement
-   feels continuous); mouse clicks pathfind through mapped corridors.
-   Enter starts / advances; R restarts, N skips, M rolls a new maze. */
-window.LD = window.LD || {};
+// Keyboard + mouse. Held direction is polled each frame so movement
+// answers at once and never waits on key-repeat.
+import { unlockAudio } from './audio.js';
 
-LD.attachInput = function (canvas, game) {
-  const KEY_DIRS = {
-    ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1,
-    ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3,
-  };
-  const held = new Set();
-
-  window.addEventListener('keydown', e => {
-    if (e.code in KEY_DIRS) {
-      e.preventDefault();
-      LD.audio.unlock();
-      if (game.run.phase === 'title') game.start();
-      held.add(e.code);
-      LD.queueStep(game.run, LD.DIRS[KEY_DIRS[e.code]]);
-    } else if (e.code === 'Enter' || e.code === 'Space') {
-      e.preventDefault();
-      LD.audio.unlock();
-      game.advance();
-    } else if (e.code === 'KeyR') {
-      game.restart();
-    } else if (e.code === 'KeyN') {
-      game.nextLevel();
-    } else if (e.code === 'KeyM') {
-      game.newMaze();
-    }
-  });
-  window.addEventListener('keyup', e => held.delete(e.code));
-
-  /* While a direction is held and the queue runs dry, keep walking. */
-  game.pumpHeldKeys = function () {
-    if (game.run.phase !== 'play' || game.run.queue.length > 1) return;
-    for (const code of held) LD.queueStep(game.run, LD.DIRS[KEY_DIRS[code]]);
-  };
-
-  canvas.addEventListener('pointerdown', e => {
-    LD.audio.unlock();
-    if (game.run.phase !== 'play') { game.advance(); return; }
-    const rect = canvas.getBoundingClientRect();
-    const vx = (e.clientX - rect.left) / rect.width * LD.VIEW.w;
-    const vy = (e.clientY - rect.top) / rect.height * LD.VIEW.h;
-    const g = game.run.geometry || LD.mazeGeometry(game.run);
-    const cx = Math.floor((vx - g.ox) / g.cell);
-    const cy = Math.floor((vy - g.oy) / g.cell);
-    if (cx >= 0 && cy >= 0 && cx < game.run.level.cols && cy < game.run.level.rows) {
-      LD.queuePathTo(game.run, cx, cy);
-    }
-  });
+const KEY_DIRS = {
+  ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1,
+  ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3,
 };
+
+export class Input {
+  constructor(canvas, game, toLogical, cellAtFn) {
+    this.game = game;
+    this.held = [];
+    this.dash = false;
+    window.addEventListener('keydown', (e) => {
+      unlockAudio();
+      if (e.code in KEY_DIRS) {
+        e.preventDefault();
+        const d = KEY_DIRS[e.code];
+        if (!this.held.includes(d)) this.held.push(d);
+        if (game.mode === 'title') game.mode = 'play';
+      } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.dash = true;
+      else if (e.code === 'Space' || e.code === 'KeyB') { e.preventDefault(); game.bomb(); }
+      else if (e.code === 'Enter') {
+        if (game.mode === 'title') game.mode = 'play';
+        else if (game.mode === 'complete' || game.mode === 'won') game.nextLevel();
+        else if (game.mode === 'lost') game.restart();
+      } else if (e.code === 'KeyR') game.restart();
+      else if (e.code === 'KeyN' && game.mode === 'play') game.say('Finish this maze first — the bell is waiting.');
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code in KEY_DIRS) this.held = this.held.filter((d) => d !== KEY_DIRS[e.code]);
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.dash = false;
+    });
+    canvas.addEventListener('pointerdown', (e) => {
+      unlockAudio();
+      if (game.mode === 'title') { game.mode = 'play'; return; }
+      if (game.mode === 'complete' || game.mode === 'won') { game.nextLevel(); return; }
+      if (game.mode === 'lost') { game.restart(); return; }
+      const p = toLogical(e.clientX, e.clientY);
+      const cell = cellAtFn(game, p.x, p.y);
+      if (cell) game.clickPath(cell.x, cell.y);
+    });
+  }
+  get dir() { return this.held.length ? this.held[this.held.length - 1] : null; }
+}
