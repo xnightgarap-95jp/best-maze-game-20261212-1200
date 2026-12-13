@@ -22,6 +22,21 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Tidebell's own hand-in identity: printed once the dossier is written, so a
+// local run names the entry it just packaged instead of staying anonymous.
+const ENTRY_TITLE = 'Tidebell';
+const ENTRY_TAGLINE = 'ring the way out';
+const ENTRY_FEATURES = [
+  'six seeded flooded bell-mazes, same seed same maze',
+  'brass keys in dead ends open barred gates on the true path',
+  'bombs blast amber cracked walls into shortcuts',
+  'a cyan-magenta portal pair reroutes the board from level 2',
+  'the Tide Wraith pathfinds after you; a catch costs a heart and 10s',
+  'the minimap fills as you explore and the compass points at the bell',
+] as const;
+const entrySummary = (): string =>
+  `${ENTRY_TITLE} — ${ENTRY_TAGLINE}: ${ENTRY_FEATURES.join('; ')}.`;
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
@@ -43,6 +58,8 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  console.log(entrySummary());
+  console.log(`${ENTRY_TITLE}: dossier.json written to ${join(out, 'dossier.json')}`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
